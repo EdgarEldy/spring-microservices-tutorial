@@ -96,7 +96,19 @@ customer = expect("create a customer", 201, call(
 
 order_request = {"customerId": customer["id"], "productId": product["id"], "quantity": 3}
 key = {"Idempotency-Key": run}
-order = expect("create an order", 201, call("POST", "/api/v1/orders", order_request, admin, key))
+
+
+def first_order():
+    status, body = call("POST", "/api/v1/orders", order_request, admin, key)
+    if status == 201:
+        return body["data"]
+    # Just after startup, order-service may not have received the other services from Eureka yet.
+    if status == 400 and "unavailable" in body.get("message", ""):
+        return None
+    raise SystemExit(f"FAIL create an order: got {status} {body}")
+
+
+order = wait_for("create an order", first_order, 120)
 if float(order["total"]) != 119.70:
     raise SystemExit(f"FAIL order total: {order['total']}")
 replay = expect("replay the same key", 201, call("POST", "/api/v1/orders", order_request, admin, key))
