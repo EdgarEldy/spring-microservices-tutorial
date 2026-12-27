@@ -296,7 +296,7 @@ products (id, category_id, product_name, unit_price)
 | id | BIGINT | PK, auto-increment |
 | category_id | BIGINT | FK → categories.id, NOT NULL (same database, real FK) |
 | product_name | VARCHAR(255) | NOT NULL |
-| unit_price | FLOAT | NOT NULL, > 0 |
+| unit_price | NUMERIC(12,2) | NOT NULL, > 0 |
 
 **customers** (`customer_db`)
 | Column | Type | Constraints |
@@ -627,6 +627,8 @@ Same domain as `spring-security-tutorial`, packaged as one microservice among se
 | GET | `/api/v1/auth/me` | Current user profile |
 | POST | `/api/v1/auth/forgot-password` | Generates a password-reset token, publishes `PasswordResetRequestedEvent` |
 | POST | `/api/v1/auth/reset-password` | Consumes the reset token, updates the password |
+
+Administrators grant and revoke roles with `POST` and `DELETE /api/v1/users/{userId}/roles/{roleId}`. The `ADMIN` and `USER` roles are created at startup, together with a first administrator when `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` are both set. The JWT carries the user's id in a `uid` claim, which the other services use to check ownership.
 
 ### Tasks
 
