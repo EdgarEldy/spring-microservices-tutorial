@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.orderservice.client.fallback;
 
+import org.springframework.security.access.AccessDeniedException;
 import com.edgareldy.springmicroservicestutorial.commonlib.exception.BusinessRuleException;
 import com.edgareldy.springmicroservicestutorial.commonlib.exception.ResourceNotFoundException;
 import com.edgareldy.springmicroservicestutorial.orderservice.client.CustomerClient;
@@ -29,7 +30,11 @@ public class CustomerClientFallbackFactory implements FallbackFactory<CustomerCl
     @Override
     public CustomerClient create(Throwable cause) {
         return customerId -> {
-            if (cause instanceof FeignException.NotFound) {
+            Throwable failure = FeignFailures.unwrap(cause);
+            if (failure instanceof FeignException.Forbidden) {
+                throw new AccessDeniedException("This customer belongs to another user");
+            }
+            if (failure instanceof FeignException.NotFound) {
                 throw new ResourceNotFoundException("No customer found with id " + customerId);
             }
             throw new BusinessRuleException("Customer service unavailable");

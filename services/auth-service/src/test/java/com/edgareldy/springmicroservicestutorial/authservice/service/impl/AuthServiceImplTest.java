@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.authservice.service.impl;
 
+import com.edgareldy.springmicroservicestutorial.authservice.service.TokenRevocationService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -130,6 +131,9 @@ class AuthServiceImplTest {
 
     @Mock
     private AuthEventProducer authEventProducer;
+
+    @Mock
+    private TokenRevocationService tokenRevocationService;
 
     @InjectMocks
     private AuthServiceImpl authService;

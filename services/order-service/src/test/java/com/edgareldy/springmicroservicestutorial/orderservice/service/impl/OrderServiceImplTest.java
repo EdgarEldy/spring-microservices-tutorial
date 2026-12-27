@@ -1,5 +1,8 @@
 package com.edgareldy.springmicroservicestutorial.orderservice.service.impl;
 
+import com.edgareldy.springmicroservicestutorial.commonlib.exception.BusinessRuleException;
+import java.math.BigDecimal;
+import com.edgareldy.springmicroservicestutorial.orderservice.security.CurrentUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
@@ -33,6 +36,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import static org.mockito.Mockito.lenient;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -91,14 +95,18 @@ class OrderServiceImplTest {
     @Mock
     private OrderEventProducer orderEventProducer;
 
+    @Mock
+    private CurrentUser currentUser;
+
     private OrderServiceImpl orderService;
 
     @BeforeEach
     void setUp() {
         orderService = new OrderServiceImpl(
                 orderRepository, idempotencyKeyRepository, new OrderMapperImpl(),
-                productClient, customerClient, orderEventProducer, null);
+                productClient, customerClient, orderEventProducer, currentUser, null);
         ReflectionTestUtils.setField(orderService, "self", orderService);
+        lenient().when(currentUser.id()).thenReturn(1L);
     }
 
     @AfterEach
@@ -112,7 +120,7 @@ class OrderServiceImplTest {
         return new OrderRequest(1L, 1L, 2);
     }
 
-    private static ProductResponse product(double unitPrice) {
+    private static ProductResponse product(BigDecimal unitPrice) {
         return new ProductResponse(1L, "Clean Code", unitPrice, 1L);
     }
 
@@ -132,9 +140,9 @@ class OrderServiceImplTest {
 
     @Test
     void _01_ShouldValidateResolveTotalAndPersist_WhenIdempotencyKeyIsNew() {
-        when(idempotencyKeyRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.empty());
+        when(idempotencyKeyRepository.findByIdempotencyKey("1:key-1")).thenReturn(Optional.empty());
         when(customerClient.getCustomer(1L)).thenReturn(ApiResponse.success(customer(), "ok"));
-        when(productClient.getProduct(1L)).thenReturn(ApiResponse.success(product(39.90), "ok"));
+        when(productClient.getProduct(1L)).thenReturn(ApiResponse.success(product(new BigDecimal("39.90")), "ok"));
         when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
             Order order = invocation.getArgument(0);
             order.setId(10L);
@@ -145,16 +153,16 @@ class OrderServiceImplTest {
         OrderResponse response = orderService.create(newRequest(), "key-1");
 
         assertThat(response.id()).isEqualTo(10L);
-        assertThat(response.total()).isEqualTo(79.80);
+        assertThat(response.total()).isEqualTo(new BigDecimal("79.80"));
         assertThat(response.status()).isEqualTo(OrderStatus.PENDING);
         verify(idempotencyKeyRepository).save(any(IdempotencyKey.class));
     }
 
     @Test
     void _02_ShouldReturnExistingOrderAndNeverRevalidate_WhenIdempotencyKeyAlreadyExists() {
-        Order existingOrder = Order.builder().id(5L).customerId(1L).productId(1L).quantity(2).total(79.80).build();
-        IdempotencyKey existingKey = IdempotencyKey.builder().idempotencyKey("key-1").order(existingOrder).build();
-        when(idempotencyKeyRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.of(existingKey));
+        Order existingOrder = Order.builder().id(5L).userId(1L).customerId(1L).productId(1L).quantity(2).total(new BigDecimal("79.80")).build();
+        IdempotencyKey existingKey = IdempotencyKey.builder().idempotencyKey("1:key-1").order(existingOrder).build();
+        when(idempotencyKeyRepository.findByIdempotencyKey("1:key-1")).thenReturn(Optional.of(existingKey));
 
         OrderResponse response = orderService.create(newRequest(), "key-1");
 
@@ -174,7 +182,7 @@ class OrderServiceImplTest {
 
     @Test
     void _03_ShouldPropagateFeignExceptionAndNeverSave_WhenProductIsNotFound() {
-        when(idempotencyKeyRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.empty());
+        when(idempotencyKeyRepository.findByIdempotencyKey("1:key-1")).thenReturn(Optional.empty());
         when(customerClient.getCustomer(1L)).thenReturn(ApiResponse.success(customer(), "ok"));
         when(productClient.getProduct(1L)).thenThrow(notFound());
 
@@ -186,7 +194,7 @@ class OrderServiceImplTest {
 
     @Test
     void _04_ShouldPropagateFeignExceptionAndNeverSave_WhenCustomerIsNotFound() {
-        when(idempotencyKeyRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.empty());
+        when(idempotencyKeyRepository.findByIdempotencyKey("1:key-1")).thenReturn(Optional.empty());
         when(customerClient.getCustomer(1L)).thenThrow(notFound());
 
         assertThatExceptionOfType(FeignException.NotFound.class)
@@ -198,7 +206,7 @@ class OrderServiceImplTest {
 
     @Test
     void _05_ShouldPropagateFeignExceptionAndNeverSave_WhenProductServiceIsUnavailable() {
-        when(idempotencyKeyRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.empty());
+        when(idempotencyKeyRepository.findByIdempotencyKey("1:key-1")).thenReturn(Optional.empty());
         when(customerClient.getCustomer(1L)).thenReturn(ApiResponse.success(customer(), "ok"));
         when(productClient.getProduct(1L)).thenThrow(serviceUnavailable());
 
@@ -210,7 +218,7 @@ class OrderServiceImplTest {
 
     @Test
     void _06_ShouldPropagateFeignExceptionAndNeverSave_WhenCustomerServiceIsUnavailable() {
-        when(idempotencyKeyRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.empty());
+        when(idempotencyKeyRepository.findByIdempotencyKey("1:key-1")).thenReturn(Optional.empty());
         when(customerClient.getCustomer(1L)).thenThrow(serviceUnavailable());
 
         assertThatExceptionOfType(FeignException.ServiceUnavailable.class)
@@ -222,15 +230,15 @@ class OrderServiceImplTest {
 
     @Test
     void _07_ShouldReturnWinningOrder_WhenConcurrentRequestsUseTheSameIdempotencyKey() {
-        Order winningOrder = Order.builder().id(7L).customerId(1L).productId(1L).quantity(2).total(79.80).build();
-        IdempotencyKey winningKey = IdempotencyKey.builder().idempotencyKey("key-1").order(winningOrder).build();
+        Order winningOrder = Order.builder().id(7L).userId(1L).customerId(1L).productId(1L).quantity(2).total(new BigDecimal("79.80")).build();
+        IdempotencyKey winningKey = IdempotencyKey.builder().idempotencyKey("1:key-1").order(winningOrder).build();
         // First read (the pre-check): nothing yet. Second read (after the losing insert's
         // constraint violation): the concurrent winner's row is now visible.
-        when(idempotencyKeyRepository.findByIdempotencyKey("key-1"))
+        when(idempotencyKeyRepository.findByIdempotencyKey("1:key-1"))
                 .thenReturn(Optional.empty())
                 .thenReturn(Optional.of(winningKey));
         when(customerClient.getCustomer(1L)).thenReturn(ApiResponse.success(customer(), "ok"));
-        when(productClient.getProduct(1L)).thenReturn(ApiResponse.success(product(39.90), "ok"));
+        when(productClient.getProduct(1L)).thenReturn(ApiResponse.success(product(new BigDecimal("39.90")), "ok"));
         when(orderRepository.save(any(Order.class))).thenThrow(new DataIntegrityViolationException("duplicate key"));
 
         OrderResponse response = orderService.create(newRequest(), "key-1");
@@ -240,9 +248,9 @@ class OrderServiceImplTest {
 
     @Test
     void _08_ShouldPublishOrderCreatedEventOnlyAfterCommit_WhenOrderIsCreated() {
-        when(idempotencyKeyRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.empty());
+        when(idempotencyKeyRepository.findByIdempotencyKey("1:key-1")).thenReturn(Optional.empty());
         when(customerClient.getCustomer(1L)).thenReturn(ApiResponse.success(customer(), "ok"));
-        when(productClient.getProduct(1L)).thenReturn(ApiResponse.success(product(39.90), "ok"));
+        when(productClient.getProduct(1L)).thenReturn(ApiResponse.success(product(new BigDecimal("39.90")), "ok"));
         when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
             Order order = invocation.getArgument(0);
             order.setId(10L);
@@ -261,9 +269,9 @@ class OrderServiceImplTest {
 
     @Test
     void _09_ShouldNeverPublishOrderCreatedEvent_WhenTransactionIsRolledBack() {
-        when(idempotencyKeyRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.empty());
+        when(idempotencyKeyRepository.findByIdempotencyKey("1:key-1")).thenReturn(Optional.empty());
         when(customerClient.getCustomer(1L)).thenReturn(ApiResponse.success(customer(), "ok"));
-        when(productClient.getProduct(1L)).thenReturn(ApiResponse.success(product(39.90), "ok"));
+        when(productClient.getProduct(1L)).thenReturn(ApiResponse.success(product(new BigDecimal("39.90")), "ok"));
         when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
             Order order = invocation.getArgument(0);
             order.setId(10L);
@@ -281,19 +289,19 @@ class OrderServiceImplTest {
 
     @Test
     void _10_ShouldDelegateToRepository_WhenAllOrdersAreRequested() {
-        Order order = Order.builder().id(1L).customerId(1L).productId(1L).quantity(1).total(39.90).build();
+        Order order = Order.builder().id(1L).userId(1L).customerId(1L).productId(1L).quantity(1).total(new BigDecimal("39.90")).build();
         var pageable = org.springframework.data.domain.PageRequest.of(0, 10);
         var page = new org.springframework.data.domain.PageImpl<>(java.util.List.of(order), pageable, 1);
-        when(orderRepository.findAll(pageable)).thenReturn(page);
+        when(orderRepository.findByUserId(1L, pageable)).thenReturn(page);
 
         assertThat(orderService.findAll(pageable).getContent()).hasSize(1);
     }
 
     @Test
     void _11_ShouldReturnEnrichedDetailResponse_WhenOrderIsFound() {
-        Order order = Order.builder().id(1L).customerId(1L).productId(1L).quantity(2).total(79.80).status(OrderStatus.PENDING).build();
+        Order order = Order.builder().id(1L).userId(1L).customerId(1L).productId(1L).quantity(2).total(new BigDecimal("79.80")).status(OrderStatus.PENDING).build();
         when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
-        when(productClient.getProduct(1L)).thenReturn(ApiResponse.success(product(39.90), "ok"));
+        when(productClient.getProduct(1L)).thenReturn(ApiResponse.success(product(new BigDecimal("39.90")), "ok"));
         when(customerClient.getCustomer(1L)).thenReturn(ApiResponse.success(customer(), "ok"));
 
         OrderDetailResponse response = orderService.findById(1L);
@@ -312,7 +320,7 @@ class OrderServiceImplTest {
 
     @Test
     void _13_ShouldTransitionToConfirmed_WhenPendingOrderIsMarkedConfirmed() {
-        Order order = Order.builder().id(1L).status(OrderStatus.PENDING).build();
+        Order order = Order.builder().id(1L).userId(1L).status(OrderStatus.PENDING).build();
         when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
 
         orderService.markConfirmed(1L);
@@ -323,7 +331,7 @@ class OrderServiceImplTest {
 
     @Test
     void _14_ShouldTransitionToConfirmationFailed_WhenPendingOrderIsMarkedConfirmationFailed() {
-        Order order = Order.builder().id(1L).status(OrderStatus.PENDING).build();
+        Order order = Order.builder().id(1L).userId(1L).status(OrderStatus.PENDING).build();
         when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
 
         orderService.markConfirmationFailed(1L);
@@ -334,7 +342,7 @@ class OrderServiceImplTest {
 
     @Test
     void _15_ShouldDoNothing_WhenConfirmedEventIsRedeliveredOnConfirmedOrder() {
-        Order order = Order.builder().id(1L).status(OrderStatus.CONFIRMED).build();
+        Order order = Order.builder().id(1L).userId(1L).status(OrderStatus.CONFIRMED).build();
         when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
 
         orderService.markConfirmed(1L);
@@ -345,12 +353,31 @@ class OrderServiceImplTest {
 
     @Test
     void _16_ShouldDoNothing_WhenFailedEventIsRedeliveredOnFailedOrder() {
-        Order order = Order.builder().id(1L).status(OrderStatus.CONFIRMATION_FAILED).build();
+        Order order = Order.builder().id(1L).userId(1L).status(OrderStatus.CONFIRMATION_FAILED).build();
         when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
 
         orderService.markConfirmationFailed(1L);
 
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMATION_FAILED);
         verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void _17_ShouldDenyAccess_WhenTheOrderBelongsToAnotherUser() {
+        Order foreign = Order.builder().id(3L).userId(2L).customerId(1L).productId(1L).quantity(1).build();
+        when(orderRepository.findById(3L)).thenReturn(Optional.of(foreign));
+
+        assertThatExceptionOfType(org.springframework.security.access.AccessDeniedException.class)
+                .isThrownBy(() -> orderService.findById(3L));
+    }
+
+    @Test
+    void _18_ShouldRejectTheKey_WhenItWasUsedForADifferentOrder() {
+        Order first = Order.builder().id(5L).userId(1L).customerId(1L).productId(1L).quantity(9).build();
+        when(idempotencyKeyRepository.findByIdempotencyKey("1:key-1"))
+                .thenReturn(Optional.of(IdempotencyKey.builder().idempotencyKey("1:key-1").order(first).build()));
+
+        assertThatExceptionOfType(BusinessRuleException.class)
+                .isThrownBy(() -> orderService.create(newRequest(), "key-1"));
     }
 }

@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.authservice.service.impl;
 
+import com.edgareldy.springmicroservicestutorial.authservice.service.TokenRevocationService;
 import com.edgareldy.springmicroservicestutorial.authservice.dto.auth.AuthResponse;
 import com.edgareldy.springmicroservicestutorial.authservice.dto.auth.LoginRequest;
 import com.edgareldy.springmicroservicestutorial.authservice.dto.auth.RegisterRequest;
@@ -73,6 +74,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final AuthEventProducer authEventProducer;
+    private final TokenRevocationService tokenRevocationService;
 
     /**
      * Persists the new user and its activation token in one local
@@ -121,6 +123,7 @@ public class AuthServiceImpl implements AuthService {
         Instant expiresAt = jwtService.extractExpiration(rawToken);
         User user = userService.findByEmail(email);
         blacklistedTokenService.blacklist(user, rawToken, jti, expiresAt);
+        tokenRevocationService.revoke(jti, expiresAt);
     }
 
     @Override
@@ -158,6 +161,8 @@ public class AuthServiceImpl implements AuthService {
     public void resetPassword(String token, String newPassword) {
         User user = passwordResetTokenService.validateAndConsume(token);
         userService.updatePassword(user.getId(), newPassword);
+        // Whoever held a token before the reset must log in again.
+        tokenRevocationService.revokeAllFor(user.getId());
     }
 
     /**

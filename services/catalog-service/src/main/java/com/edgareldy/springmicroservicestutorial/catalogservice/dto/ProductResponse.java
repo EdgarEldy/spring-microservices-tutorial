@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.catalogservice.dto;
 
+import java.math.BigDecimal;
 /**
  * Read-only view of a {@code Product}, returned from {@code GET
  * /api/v1/catalog/products}, {@code GET /api/v1/catalog/products/{id}}
@@ -20,7 +21,7 @@ package com.edgareldy.springmicroservicestutorial.catalogservice.dto;
 public record ProductResponse(
         Long id,
         String productName,
-        double unitPrice,
+        BigDecimal unitPrice,
         Long categoryId
 ) {
 }

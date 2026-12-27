@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.orderservice.dto;
 
+import java.math.BigDecimal;
 import com.edgareldy.springmicroservicestutorial.orderservice.entity.OrderStatus;
 
 /**
@@ -22,7 +23,7 @@ public record OrderDetailResponse(
         Long customerId,
         Long productId,
         int quantity,
-        double total,
+        BigDecimal total,
         OrderStatus status,
         String productName,
         String customerFullName

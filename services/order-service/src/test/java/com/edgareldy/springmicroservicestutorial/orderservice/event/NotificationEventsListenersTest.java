@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.orderservice.event;
 
+import com.edgareldy.springmicroservicestutorial.orderservice.config.KafkaListenerConfig;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 
@@ -66,7 +67,7 @@ class NotificationEventsListenersTest {
             DataJpaRepositoriesAutoConfiguration.class,
             FlywayAutoConfiguration.class
     })
-    @Import({OrderConfirmedEventListener.class, NotificationFailedEventListener.class})
+    @Import({OrderConfirmedEventListener.class, NotificationFailedEventListener.class, KafkaListenerConfig.class})
     static class TestConfig {
     }
 

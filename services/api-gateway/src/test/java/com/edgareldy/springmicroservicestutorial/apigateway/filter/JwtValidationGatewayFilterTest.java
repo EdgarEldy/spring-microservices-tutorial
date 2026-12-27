@@ -50,7 +50,8 @@ class JwtValidationGatewayFilterTest {
     private JwtValidationGatewayFilter filter;
 
     @ParameterizedTest
-    @ValueSource(strings = {"/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/activate-account"})
+    @ValueSource(strings = {"/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/activate-account",
+            "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password"})
     void _01_ShouldBypassValidationAndForward_WhenPathIsExemptedAndPublic(String path) {
         filter = new JwtValidationGatewayFilter(jwtService, objectMapper);
         ServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.get(path).build());
@@ -67,9 +68,7 @@ class JwtValidationGatewayFilterTest {
             strings = {
                 "/api/v1/orders",
                 "/api/v1/auth/logout",
-                "/api/v1/auth/me",
-                "/api/v1/auth/forgot-password",
-                "/api/v1/auth/reset-password"
+                "/api/v1/auth/me"
             })
     void _02_ShouldRejectWithoutCallingChain_WhenProtectedPathHasNoAuthorizationHeader(String path) {
         filter = new JwtValidationGatewayFilter(jwtService, objectMapper);
