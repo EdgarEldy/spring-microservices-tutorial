@@ -316,7 +316,10 @@ products (id, category_id, product_name, unit_price)
 | customer_id | BIGINT | Plain value referencing customer-service's customers.id, no FK, validated via `CustomerClient` (Feign) before insert |
 | product_id | BIGINT | Plain value referencing catalog-service's products.id, no FK, validated via `ProductClient` (Feign) before insert |
 | quantity | INT | NOT NULL, > 0 |
-| total | DOUBLE | NOT NULL, computed = quantity × product unit_price resolved via `ProductClient` at creation time |
+| total | NUMERIC(12,2) | NOT NULL, computed = quantity × product unit_price resolved via `ProductClient` at creation time |
+| user_id | BIGINT | The user who placed the order, taken from the JWT, no FK |
+| unit_price | NUMERIC(12,2) | Product price at purchase time |
+| product_name | VARCHAR(255) | Product name at purchase time |
 | status | VARCHAR(50) | NOT NULL, defaults to `PENDING` (`PENDING`, `CONFIRMED`, `CONFIRMATION_FAILED`) |
 
 **idempotency_keys** (`order_db`)
@@ -693,6 +696,8 @@ The only service that calls others synchronously, and the origin of the tutorial
 | GET | `/api/v1/orders/{id}` | Detail, enriched with product/customer data resolved via Feign |
 | POST | `/api/v1/orders` | Create - requires an `Idempotency-Key` header; validates `customerId`/`productId` synchronously; publishes `OrderCreatedEvent` asynchronously after commit |
 | GET | `/api/v1/orders` | Paginated list |
+
+An order is visible only to the user who placed it, or to an `ADMIN`. An `Idempotency-Key` is scoped to its user, and reusing it for a different order is rejected.
 
 ### Tasks
 
