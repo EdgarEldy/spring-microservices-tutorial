@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.notificationservice.event;
 
+import java.math.BigDecimal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -114,7 +115,7 @@ class NotificationServiceKafkaIntegrationTest {
 
     @Test
     void _01_ShouldSendEmailAndPublishOrderConfirmedEvent_WhenOrderCreatedEventIsNominal() {
-        kafkaTemplate.send("order-events", "1", new OrderCreatedEvent(1L, 1L, 1L, 2, 79.80));
+        kafkaTemplate.send("order-events", "1", new OrderCreatedEvent(1L, 1L, 1L, 2, new BigDecimal("79.80"), "ada@example.com"));
 
         ConsumerRecord<String, String> record = KafkaTestUtils.getSingleRecord(
                 rawNotificationEventsConsumer, "notification-events", Duration.ofSeconds(10));
@@ -126,7 +127,7 @@ class NotificationServiceKafkaIntegrationTest {
 
     @Test
     void _02_ShouldSkipEmailAndPublishNotificationFailedEvent_WhenProductIdSimulatesFailure() {
-        kafkaTemplate.send("order-events", "2", new OrderCreatedEvent(2L, 1L, 999L, 1, 39.90));
+        kafkaTemplate.send("order-events", "2", new OrderCreatedEvent(2L, 1L, 999L, 1, new BigDecimal("39.90"), "ada@example.com"));
 
         ConsumerRecord<String, String> record = KafkaTestUtils.getSingleRecord(
                 rawNotificationEventsConsumer, "notification-events", Duration.ofSeconds(10));
