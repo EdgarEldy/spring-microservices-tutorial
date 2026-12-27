@@ -78,6 +78,11 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
+        <!-- Without it, Feign calls carry no trace context. -->
+        <dependency>
+            <groupId>io.github.openfeign</groupId>
+            <artifactId>feign-micrometer</artifactId>
+        </dependency>
 
         <!-- Circuit breaker around ProductClient/CustomerClient (see feature/resilience).
              spring-cloud-starter-circuitbreaker-resilience4j supplies the CircuitBreakerFactory
