@@ -1,5 +1,8 @@
 package com.edgareldy.springmicroservicestutorial.orderservice.service.impl;
 
+import org.springframework.security.access.AccessDeniedException;
+import com.edgareldy.springmicroservicestutorial.orderservice.security.CurrentUser;
+import java.math.BigDecimal;
 import com.edgareldy.springmicroservicestutorial.commonlib.exception.BusinessRuleException;
 import com.edgareldy.springmicroservicestutorial.commonlib.exception.ResourceNotFoundException;
 import com.edgareldy.springmicroservicestutorial.orderservice.client.CustomerClient;
@@ -75,22 +78,25 @@ public class OrderServiceImpl implements OrderService {
     private final ProductClient productClient;
     private final CustomerClient customerClient;
     private final OrderEventProducer orderEventProducer;
+    private final CurrentUser currentUser;
 
     @Lazy
     private final OrderServiceImpl self;
 
     @Override
     public OrderResponse create(OrderRequest request, String idempotencyKey) {
-        Optional<IdempotencyKey> existing = idempotencyKeyRepository.findByIdempotencyKey(idempotencyKey);
+        // Keys are chosen by clients: two users must never share the same namespace.
+        String scopedKey = currentUser.id() + ":" + idempotencyKey;
+        Optional<IdempotencyKey> existing = idempotencyKeyRepository.findByIdempotencyKey(scopedKey);
         if (existing.isPresent()) {
-            return orderMapper.toResponse(existing.get().getOrder());
+            return replay(existing.get(), request);
         }
 
         try {
-            return self.createAndPersist(request, idempotencyKey);
+            return self.createAndPersist(request, scopedKey);
         } catch (DataIntegrityViolationException ex) {
-            return idempotencyKeyRepository.findByIdempotencyKey(idempotencyKey)
-                    .map(key -> orderMapper.toResponse(key.getOrder()))
+            return idempotencyKeyRepository.findByIdempotencyKey(scopedKey)
+                    .map(key -> replay(key, request))
                     .orElseThrow(() -> ex);
         }
     }
@@ -103,11 +109,15 @@ public class OrderServiceImpl implements OrderService {
      */
     @Transactional
     public OrderResponse createAndPersist(OrderRequest request, String idempotencyKey) {
-        resolveCustomer(request.customerId());
+        CustomerResponse customer = resolveCustomer(request.customerId());
+        requireOwnerOrAdmin(customer.userId());
         ProductResponse product = resolveProduct(request.productId());
 
         Order order = orderMapper.toEntity(request);
-        order.setTotal(request.quantity() * product.unitPrice());
+        order.setUserId(customer.userId());
+        order.setProductName(product.productName());
+        order.setUnitPrice(product.unitPrice());
+        order.setTotal(product.unitPrice().multiply(BigDecimal.valueOf(request.quantity())));
         Order savedOrder = orderRepository.save(order);
 
         idempotencyKeyRepository.save(IdempotencyKey.builder()
@@ -118,7 +128,7 @@ public class OrderServiceImpl implements OrderService {
 
         OrderCreatedEvent event = new OrderCreatedEvent(
                 savedOrder.getId(), savedOrder.getCustomerId(), savedOrder.getProductId(),
-                savedOrder.getQuantity(), savedOrder.getTotal());
+                savedOrder.getQuantity(), savedOrder.getTotal(), customer.email());
         publishAfterCommit(() -> orderEventProducer.publishOrderCreated(event));
 
         return orderMapper.toResponse(savedOrder);
@@ -127,7 +137,10 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public Page<OrderResponse> findAll(Pageable pageable) {
-        return orderRepository.findAll(pageable).map(orderMapper::toResponse);
+        Page<Order> orders = currentUser.isAdmin()
+                ? orderRepository.findAll(pageable)
+                : orderRepository.findByUserId(currentUser.id(), pageable);
+        return orders.map(orderMapper::toResponse);
     }
 
     @Override
@@ -135,7 +148,10 @@ public class OrderServiceImpl implements OrderService {
     public OrderDetailResponse findById(Long id) {
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No order found with id " + id));
-        ProductResponse product = resolveProduct(order.getProductId());
+        requireOwnerOrAdmin(order.getUserId());
+        String productName = order.getProductName() != null
+                ? order.getProductName()
+                : resolveProduct(order.getProductId()).productName();
         CustomerResponse customer = resolveCustomer(order.getCustomerId());
 
         return new OrderDetailResponse(
@@ -145,7 +161,7 @@ public class OrderServiceImpl implements OrderService {
                 order.getQuantity(),
                 order.getTotal(),
                 order.getStatus(),
-                product.productName(),
+                productName,
                 customer.firstName() + " " + customer.lastName());
     }
 
@@ -176,6 +192,23 @@ public class OrderServiceImpl implements OrderService {
         }
         order.setStatus(OrderStatus.CONFIRMATION_FAILED);
         orderRepository.save(order);
+    }
+
+    private void requireOwnerOrAdmin(Long ownerId) {
+        if (!currentUser.isAdmin() && !currentUser.id().equals(ownerId)) {
+            throw new AccessDeniedException("This resource belongs to another user");
+        }
+    }
+
+    /** A key may only be replayed with the request it was first used with. */
+    private OrderResponse replay(IdempotencyKey key, OrderRequest request) {
+        Order order = key.getOrder();
+        if (!order.getCustomerId().equals(request.customerId())
+                || !order.getProductId().equals(request.productId())
+                || order.getQuantity() != request.quantity()) {
+            throw new BusinessRuleException("This Idempotency-Key was already used for a different order");
+        }
+        return orderMapper.toResponse(order);
     }
 
     private ProductResponse resolveProduct(Long productId) {
