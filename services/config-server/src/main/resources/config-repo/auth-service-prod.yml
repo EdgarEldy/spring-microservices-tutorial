@@ -2,6 +2,10 @@
 # PostgreSQL container defined in docker-compose.yml (credentials injected as
 # environment variables by that same docker-compose, wired in feature/auth-service).
 spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
