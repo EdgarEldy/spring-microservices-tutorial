@@ -43,7 +43,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       # Read-only mount: scripts here run once, only against an empty data
@@ -144,8 +144,16 @@ services:
       # requiring a secret to be exported first; never a real production
       # secret. A real deployment must override this (see
       # config-repo/auth-service-prod.yml, ${JWT_SECRET} has no default).
-      JWT_SECRET: demo-only-jwt-secret-do-not-use-in-real-production-0123456789-auth-service
+      JWT_SECRET: ${JWT_SECRET:-demo-only-jwt-secret-do-not-use-in-real-production-0123456789-auth-service}
+      # Optional: the first administrator, created at startup when both are set.
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      # Revoked tokens are published here for the gateway to reject.
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
     depends_on:
+      redis:
+        condition: service_started
       postgres:
         # Hard requirement, unlike discovery-server/config-server below:
         # auth-service's DataSource bean fails fast at startup if it cannot
@@ -204,7 +212,7 @@ services:
       # verification only succeeds if both services sign/verify with the same
       # HMAC secret. Demo-only value, never a real production secret (see
       # config-repo/catalog-service-prod.yml, ${JWT_SECRET} has no default).
-      JWT_SECRET: demo-only-jwt-secret-do-not-use-in-real-production-0123456789-auth-service
+      JWT_SECRET: ${JWT_SECRET:-demo-only-jwt-secret-do-not-use-in-real-production-0123456789-auth-service}
     depends_on:
       postgres:
         # Hard requirement, unlike discovery-server/config-server below:
@@ -239,7 +247,7 @@ services:
       DB_PASSWORD: postgres
       # MUST be the exact same value as auth-service's JWT_SECRET above: same
       # rationale as catalog-service's own JWT_SECRET line.
-      JWT_SECRET: demo-only-jwt-secret-do-not-use-in-real-production-0123456789-auth-service
+      JWT_SECRET: ${JWT_SECRET:-demo-only-jwt-secret-do-not-use-in-real-production-0123456789-auth-service}
     depends_on:
       postgres:
         condition: service_healthy
@@ -272,7 +280,7 @@ services:
       # both parses incoming JWTs itself and forwards them on to CustomerClient (see
       # FeignConfig), so verification only succeeds if every service signs/verifies
       # with the same HMAC secret.
-      JWT_SECRET: demo-only-jwt-secret-do-not-use-in-real-production-0123456789-auth-service
+      JWT_SECRET: ${JWT_SECRET:-demo-only-jwt-secret-do-not-use-in-real-production-0123456789-auth-service}
     depends_on:
       postgres:
         condition: service_healthy
@@ -383,7 +391,7 @@ services:
       # MUST be the exact same value as auth-service's JWT_SECRET above:
       # JwtValidationGatewayFilter verifies the same HMAC-signed tokens every
       # other business service does.
-      JWT_SECRET: demo-only-jwt-secret-do-not-use-in-real-production-0123456789-auth-service
+      JWT_SECRET: ${JWT_SECRET:-demo-only-jwt-secret-do-not-use-in-real-production-0123456789-auth-service}
     depends_on:
       discovery-server:
         condition: service_started
@@ -397,13 +405,13 @@ services:
       - infra
 
   # Distributed tracing UI/collector (see feature/observability): every service
-  # reports finished spans here (management.zipkin.tracing.endpoint,
+  # reports finished spans here (management.tracing.export.zipkin.endpoint,
   # ZIPKIN_URI above), 100% sampled for this tutorial. Port published to the
   # host for local inspection of the UI, same "convenience infra, not part of
   # the API-gateway-only rule" treatment as postgres/kafka/redis above (see
   # the header comment's "Note on published ports").
   zipkin:
-    image: openzipkin/zipkin:latest
+    image: openzipkin/zipkin:3.6.1
     container_name: zipkin
     ports:
       - "9411:9411"
