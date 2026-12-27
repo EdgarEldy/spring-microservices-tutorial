@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.catalogservice.repository;
 
+import java.math.BigDecimal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
@@ -50,7 +51,7 @@ class ProductRepositoryTest {
         return categoryRepository.saveAndFlush(Category.builder().categoryName(name).build());
     }
 
-    private static Product newProduct(Category category, String name, double price) {
+    private static Product newProduct(Category category, String name, BigDecimal price) {
         return Product.builder().category(category).productName(name).unitPrice(price).build();
     }
 
@@ -58,20 +59,20 @@ class ProductRepositoryTest {
     void _01_ShouldPersistProductWithCategoryForeignKey_WhenProductIsSaved() {
         Category category = persistCategory("Books");
 
-        Product saved = productRepository.save(newProduct(category, "Clean Code", 39.90));
+        Product saved = productRepository.save(newProduct(category, "Clean Code", new BigDecimal("39.90")));
 
         assertThat(saved.getId()).isNotNull();
         assertThat(saved.getCategory().getId()).isEqualTo(category.getId());
-        assertThat(saved.getUnitPrice()).isEqualTo(39.90);
+        assertThat(saved.getUnitPrice()).isEqualTo(new BigDecimal("39.90"));
     }
 
     @Test
     void _02_ShouldExcludeProductsFromOtherCategories_WhenFindingByCategoryIdPaginated() {
         Category books = persistCategory("Books");
         Category electronics = persistCategory("Electronics");
-        productRepository.save(newProduct(books, "Clean Code", 39.90));
-        productRepository.save(newProduct(books, "Effective Java", 45.00));
-        productRepository.save(newProduct(electronics, "Headphones", 99.99));
+        productRepository.save(newProduct(books, "Clean Code", new BigDecimal("39.90")));
+        productRepository.save(newProduct(books, "Effective Java", new BigDecimal("45.00")));
+        productRepository.save(newProduct(electronics, "Headphones", new BigDecimal("99.99")));
 
         Page<Product> booksPage = productRepository.findByCategoryId(books.getId(), PageRequest.of(0, 10));
 
@@ -85,7 +86,7 @@ class ProductRepositoryTest {
     @Test
     void _03_ShouldLoadCategoryEagerly_WhenFindingByIdWithEntityGraphAfterFlushAndClear() {
         Category category = persistCategory("Books");
-        Product product = productRepository.save(newProduct(category, "Clean Code", 39.90));
+        Product product = productRepository.save(newProduct(category, "Clean Code", new BigDecimal("39.90")));
 
         // Flush + clear forces the next read through a fresh Hibernate
         // session/persistence context, proving the @EntityGraph fetch (not
@@ -118,7 +119,7 @@ class ProductRepositoryTest {
         // exercises the database CHECK (unit_price > 0) constraint itself
         // (V1__init_schema.sql), not ProductServiceImpl or ProductRequest.
         Category category = persistCategory("Books");
-        Product zeroPriced = newProduct(category, "Free Sample", 0.0);
+        Product zeroPriced = newProduct(category, "Free Sample", new BigDecimal("0.0"));
 
         assertThatExceptionOfType(PersistenceException.class)
                 .isThrownBy(() -> {
@@ -130,7 +131,7 @@ class ProductRepositoryTest {
     @Test
     void _06_ShouldViolateCheckConstraint_WhenUnitPriceIsNegative() {
         Category category = persistCategory("Books");
-        Product negativePriced = newProduct(category, "Broken Price", -10.0);
+        Product negativePriced = newProduct(category, "Broken Price", new BigDecimal("-10.0"));
 
         assertThatExceptionOfType(PersistenceException.class)
                 .isThrownBy(() -> {

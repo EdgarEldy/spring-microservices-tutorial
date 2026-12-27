@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.orderservice.controller;
 
+import java.math.BigDecimal;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -71,11 +72,11 @@ class OrderControllerTest {
     private JwtService jwtService;
 
     private static OrderResponse response(long id) {
-        return new OrderResponse(id, 1L, 1L, 2, 79.80, OrderStatus.PENDING);
+        return new OrderResponse(id, 1L, 1L, 2, new BigDecimal("79.80"), OrderStatus.PENDING);
     }
 
     private static OrderDetailResponse detailResponse(long id) {
-        return new OrderDetailResponse(id, 1L, 1L, 2, 79.80, OrderStatus.PENDING, "Clean Code", "Ada Lovelace");
+        return new OrderDetailResponse(id, 1L, 1L, 2, new BigDecimal("79.80"), OrderStatus.PENDING, "Clean Code", "Ada Lovelace");
     }
 
     @Test

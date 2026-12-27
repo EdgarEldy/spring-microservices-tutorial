@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.orderservice.repository;
 
+import java.math.BigDecimal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -43,7 +44,7 @@ class IdempotencyKeyRepositoryTest {
                 .customerId(1L)
                 .productId(1L)
                 .quantity(1)
-                .total(39.90)
+                .total(new BigDecimal("39.90"))
                 .build());
     }
 

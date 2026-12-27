@@ -4,8 +4,8 @@
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/order_db
-    username: admin
-    password: admin
+    username: postgres
+    password: postgres
   jpa:
     show-sql: true
   # Pas de conteneur Kafka lancé par docker-compose.yml à ce stade du projet (ajouté
