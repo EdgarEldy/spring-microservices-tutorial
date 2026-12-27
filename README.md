@@ -535,7 +535,7 @@ spring-microservices-tutorial/
             │   └── JwtService.java                      (verifies signature/expiration of JWTs issued by auth-service)
             ├── filter/
             │   └── JwtValidationGatewayFilter.java       (GlobalFilter, rejects a missing/invalid token on every
-            │                                              route except /api/v1/auth/register|login|activate-account;
+            │                                              route except the public auth routes and catalog reads;
             │                                              no separate SecurityConfig - this GlobalFilter is the
             │                                              gateway's entire JWT enforcement, no Spring Security
             │                                              dependency needed for a routing layer that never builds
@@ -750,7 +750,7 @@ Single entry point. Depends on every business service already being registered.
 ### Tasks
 
 - [x] `spring-cloud-starter-gateway`, route definitions for each service, resolved via Eureka (`lb://` scheme, see [Load balancing](#load-balancing))
-- [x] `JwtValidationGatewayFilter`: validates the JWT's signature/expiration on every route except `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/activate-account`
+- [x] `JwtValidationGatewayFilter`: validates the JWT's signature/expiration on every route except `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/activate-account`, `/api/v1/auth/forgot-password`, `/api/v1/auth/reset-password` and anonymous `GET /api/v1/catalog/**`. A token revoked by a logout or a password reset is rejected: `auth-service` records it in Redis
 - [x] `RateLimiterConfig`: Redis-backed `RequestRateLimiter` filter applied to `/api/v1/auth/login`, protecting `auth-service` against brute-force attempts (a fixed number of requests per second per client IP, configurable)
 - [x] Registers with `discovery-server`, pulls config from `config-server`
 - [x] Added to `docker-compose.yml`, along with a `redis` service; the only service with a port published to the host
