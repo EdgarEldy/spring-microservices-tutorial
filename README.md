@@ -775,7 +775,7 @@ Adds fault tolerance to `order-service`'s synchronous calls.
 ### Tasks
 
 - [x] `resilience4j-spring-boot3` dependency, circuit breaker configuration around `ProductClient`/`CustomerClient`
-- [x] Fallback methods (`client/fallback/`) returning a clear "product/customer service unavailable" business error instead of the order creation hanging or throwing an unhandled exception
+- [x] Fallback methods (`client/fallback/`) returning a clear "product/customer service unavailable" business error instead of the order creation hanging or throwing an unhandled exception. A 404 or a 403 from the called service is passed on as such and never counts as a failure
 - [x] A deliberately induced failure test: stop `catalog-service` in the test setup, verify the circuit breaker opens after the configured failure threshold and the fallback is used
 - [x] Actuator endpoint exposing circuit breaker state (`/actuator/circuitbreakers`)
 
