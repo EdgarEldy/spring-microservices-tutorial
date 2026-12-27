@@ -401,6 +401,8 @@ An order is never stuck in `PENDING` forever by design: exactly one of the two o
 | `notification-events` | `notification-service` | `order-service` | `OrderConfirmedEvent`, `NotificationFailedEvent` | Both outcomes |
 | `auth-events` | `auth-service` | `notification-service` | `UserRegisteredEvent`, `PasswordResetRequestedEvent` | No, fire-and-forget (see [feature/notification-service](#featurenotification-service)) |
 
+A topic carries several event types, so each listener filters the one it handles. A record that still fails after three retries is published to a dead-letter topic.
+
 **A documented simplification**: publishing right after the local transaction commits (see the *publish-after-commit* rule) narrows, but does not eliminate, the window where a crash between commit and publish would silently drop an event, since the commit and the publish are still two separate operations, not one atomic unit. The stricter fix is the **Transactional Outbox** pattern (write the event to an outbox table in the same transaction, relay it separately via CDC or a polling publisher). Left out here deliberately, for the same reason given in [Scope](#scope-what-this-tutorial-covers-and-what-it-deliberately-leaves-out): a correct outbox implementation (Debezium/CDC or a polling relay with deduplication) is a large enough topic to deserve its own tutorial rather than being bolted onto this one.
 
 ## Branching strategy
