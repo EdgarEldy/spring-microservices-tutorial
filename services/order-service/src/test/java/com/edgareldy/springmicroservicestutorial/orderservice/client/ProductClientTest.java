@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.orderservice.client;
 
+import java.math.BigDecimal;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
@@ -105,7 +106,7 @@ class ProductClientTest {
         assertThat(response.success()).isTrue();
         assertThat(response.data().id()).isEqualTo(1L);
         assertThat(response.data().productName()).isEqualTo("Clean Code");
-        assertThat(response.data().unitPrice()).isEqualTo(39.90);
+        assertThat(response.data().unitPrice()).isEqualTo(new BigDecimal("39.90"));
     }
 
     @Test
