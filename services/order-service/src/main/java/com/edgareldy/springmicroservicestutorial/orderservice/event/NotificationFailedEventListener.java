@@ -29,7 +29,7 @@ public class NotificationFailedEventListener {
 
     private final OrderService orderService;
 
-    @KafkaListener(topics = "notification-events", groupId = "order-service-notification-failed")
+    @KafkaListener(topics = "notification-events", groupId = "order-service-notification-failed", filter = "notificationFailedOnly")
     public void onNotificationFailed(NotificationFailedEvent event) {
         log.info("Received NotificationFailedEvent for orderId={}", event.orderId());
         orderService.markConfirmationFailed(event.orderId());

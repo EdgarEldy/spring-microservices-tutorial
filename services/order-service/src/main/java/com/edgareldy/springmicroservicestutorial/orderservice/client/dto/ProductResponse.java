@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.orderservice.client.dto;
 
+import java.math.BigDecimal;
 /**
  * Local mirror of {@code catalog-service}'s own {@code ProductResponse}, deserialized from
  * {@code GET /api/v1/catalog/products/{id}} via {@link
@@ -16,7 +17,7 @@ package com.edgareldy.springmicroservicestutorial.orderservice.client.dto;
 public record ProductResponse(
         Long id,
         String productName,
-        double unitPrice,
+        BigDecimal unitPrice,
         Long categoryId
 ) {
 }

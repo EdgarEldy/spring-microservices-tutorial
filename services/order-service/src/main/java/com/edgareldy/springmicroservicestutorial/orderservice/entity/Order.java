@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.orderservice.entity;
 
+import java.math.BigDecimal;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -64,8 +65,19 @@ public class Order {
     @Column(name = "quantity", nullable = false)
     private int quantity;
 
-    @Column(name = "total", nullable = false)
-    private double total;
+    @Column(name = "total", nullable = false, precision = 12, scale = 2)
+    private BigDecimal total;
+
+    /** Owner of the order. Null only for rows created before ownership existed. */
+    @Column(name = "user_id")
+    private Long userId;
+
+    /** Price and name at the time of purchase: later catalog changes must not rewrite history. */
+    @Column(name = "unit_price", precision = 12, scale = 2)
+    private BigDecimal unitPrice;
+
+    @Column(name = "product_name")
+    private String productName;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)

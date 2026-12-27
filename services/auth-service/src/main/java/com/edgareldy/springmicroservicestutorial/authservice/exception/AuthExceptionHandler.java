@@ -55,7 +55,12 @@ public class AuthExceptionHandler extends BaseExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     protected ResponseEntity<ApiResponse<Object>> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
         log.debug("Data integrity violation: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.error("Email already in use"));
+        // Only the e-mail index means "duplicate e-mail": any other constraint gets a neutral message.
+        String cause = String.valueOf(ex.getMostSpecificCause().getMessage());
+        String message = cause.contains("idx_users_email_lower")
+                ? "Email already in use"
+                : "The operation conflicts with existing data";
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.error(message));
     }
 
     /**
