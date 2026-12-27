@@ -296,7 +296,7 @@ products (id, category_id, product_name, unit_price)
 | id | BIGINT | PK, auto-increment |
 | category_id | BIGINT | FK → categories.id, NOT NULL (same database, real FK) |
 | product_name | VARCHAR(255) | NOT NULL |
-| unit_price | FLOAT | NOT NULL, > 0 |
+| unit_price | NUMERIC(12,2) | NOT NULL, > 0 |
 
 **customers** (`customer_db`)
 | Column | Type | Constraints |
@@ -316,7 +316,10 @@ products (id, category_id, product_name, unit_price)
 | customer_id | BIGINT | Plain value referencing customer-service's customers.id, no FK, validated via `CustomerClient` (Feign) before insert |
 | product_id | BIGINT | Plain value referencing catalog-service's products.id, no FK, validated via `ProductClient` (Feign) before insert |
 | quantity | INT | NOT NULL, > 0 |
-| total | DOUBLE | NOT NULL, computed = quantity × product unit_price resolved via `ProductClient` at creation time |
+| total | NUMERIC(12,2) | NOT NULL, computed = quantity × product unit_price resolved via `ProductClient` at creation time |
+| user_id | BIGINT | The user who placed the order, taken from the JWT, no FK |
+| unit_price | NUMERIC(12,2) | Product price at purchase time |
+| product_name | VARCHAR(255) | Product name at purchase time |
 | status | VARCHAR(50) | NOT NULL, defaults to `PENDING` (`PENDING`, `CONFIRMED`, `CONFIRMATION_FAILED`) |
 
 **idempotency_keys** (`order_db`)
@@ -628,6 +631,8 @@ Same domain as `spring-security-tutorial`, packaged as one microservice among se
 | POST | `/api/v1/auth/forgot-password` | Generates a password-reset token, publishes `PasswordResetRequestedEvent` |
 | POST | `/api/v1/auth/reset-password` | Consumes the reset token, updates the password |
 
+Administrators grant and revoke roles with `POST` and `DELETE /api/v1/users/{userId}/roles/{roleId}`. The `ADMIN` and `USER` roles are created at startup, together with a first administrator when `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` are both set. The JWT carries the user's id in a `uid` claim, which the other services use to check ownership.
+
 ### Tasks
 
 - [x] Reuse the entity/repository/service/controller shape of `spring-security-tutorial`
@@ -669,6 +674,8 @@ Same domain as `spring-security-tutorial`, packaged as one microservice among se
 | POST | `/api/v1/customers` | Create a customer profile, given an existing `userId` from `auth-service` |
 | PUT | `/api/v1/customers/{id}` | Update |
 
+A customer record can be read and changed only by the user it belongs to, or by an `ADMIN`. When a non-administrator creates a record, its `user_id` is the caller's own.
+
 ### Tasks
 
 - [x] `Customer` entity with a plain `userId` column (no FK to `auth-service`)
@@ -689,6 +696,8 @@ The only service that calls others synchronously, and the origin of the tutorial
 | GET | `/api/v1/orders/{id}` | Detail, enriched with product/customer data resolved via Feign |
 | POST | `/api/v1/orders` | Create - requires an `Idempotency-Key` header; validates `customerId`/`productId` synchronously; publishes `OrderCreatedEvent` asynchronously after commit |
 | GET | `/api/v1/orders` | Paginated list |
+
+An order is visible only to the user who placed it, or to an `ADMIN`. An `Idempotency-Key` is scoped to its user, and reusing it for a different order is rejected.
 
 ### Tasks
 
