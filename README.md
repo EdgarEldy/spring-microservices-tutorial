@@ -762,7 +762,7 @@ Distributed tracing across the whole system - arguably the single most useful ad
 
 ### Tasks
 
-- [x] `micrometer-tracing-bridge-brave`, `zipkin-reporter-brave` added to every service (including `api-gateway`)
+- [x] `micrometer-tracing-bridge-brave`, `zipkin-reporter-brave` and `spring-boot-zipkin` added to every service (including `api-gateway`)
 - [x] `zipkin` service added to `docker-compose.yml` (`openzipkin/zipkin` image), each service configured with `management.tracing.sampling.probability=1.0` for this tutorial (100% sampling - fine for a teaching project, would be lowered in real production)
 - [ ] Verify trace propagation across **both** communication styles: a single trace should show `api-gateway → order-service → catalog-service` (via Feign) as one connected trace, and a separate trace should show `order-service → notification-service` (via the Kafka message) as connected too - Micrometer Tracing instruments both Feign and Kafka automatically, but this must be verified by hand once, not assumed (partially verified live: the choreographed Saga genuinely completed end to end and `LoggingAspect` logged a real `traceId`/`spanId`, see `docs/observability/README.md`; a real captured Zipkin trace JSON confirming both hops share one `traceId` was not obtained, left unchecked on purpose)
 - [x] `common-lib`'s `LoggingAspect` re-verified: logs now include the `traceId`/`spanId` in every line via the MDC, with no code change needed in the aspect itself
@@ -845,6 +845,6 @@ Formalizes the API shape `order-service` depends on, so a breaking change in `ca
 
 1. Clone the repository and check out `develop`
 2. Follow the branches in order: `feature/common-lib` → `feature/infrastructure` → `feature/auth-service` → `feature/catalog-service` → `feature/customer-service` → `feature/order-service` → `feature/notification-service` → `feature/api-gateway` → `feature/observability` → `feature/resilience` → (bonus) `feature/contract-testing`
-3. Run `docker-compose up` to start PostgreSQL, Kafka, Redis, Zipkin, and every service together
+3. Run `docker-compose up` to start PostgreSQL, Kafka, Redis, Zipkin, and every service together To create a first administrator, set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` before starting. `JWT_SECRET` and `POSTGRES_PORT` override the demo defaults
 4. Access the system exclusively through the gateway: `http://localhost:8080/api/v1/...`
 5. Eureka dashboard at `http://localhost:8761`, Zipkin UI at `http://localhost:9411`, each service's Swagger UI reachable individually during development at its own port
