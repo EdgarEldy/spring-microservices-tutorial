@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.catalogservice.service.impl;
 
+import java.math.BigDecimal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
@@ -74,7 +75,7 @@ class ProductServiceImplTest {
 
     @Test
     void _01_ShouldBuildProductAndSave_WhenCategoryIdExists() {
-        ProductRequest request = new ProductRequest("Clean Code", 39.90, 1L);
+        ProductRequest request = new ProductRequest("Clean Code", new BigDecimal("39.90"), 1L);
         Category category = category(1L);
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -82,7 +83,7 @@ class ProductServiceImplTest {
         ProductResponse created = productService.create(request);
 
         assertThat(created.productName()).isEqualTo("Clean Code");
-        assertThat(created.unitPrice()).isEqualTo(39.90);
+        assertThat(created.unitPrice()).isEqualTo(new BigDecimal("39.90"));
         assertThat(created.categoryId()).isEqualTo(1L);
 
         ArgumentCaptor<Product> savedCaptor = ArgumentCaptor.forClass(Product.class);
@@ -92,7 +93,7 @@ class ProductServiceImplTest {
 
     @Test
     void _02_ShouldThrowResourceNotFoundExceptionAndNeverSave_WhenCategoryIdDoesNotExist() {
-        ProductRequest request = new ProductRequest("Clean Code", 39.90, 99L);
+        ProductRequest request = new ProductRequest("Clean Code", new BigDecimal("39.90"), 99L);
         when(categoryRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThatExceptionOfType(ResourceNotFoundException.class)
@@ -104,13 +105,13 @@ class ProductServiceImplTest {
     @Test
     void _03_ShouldDelegateToFindByCategoryId_WhenCategoryIdIsProvided() {
         Pageable pageable = PageRequest.of(0, 10);
-        Product product = Product.builder().id(1L).category(category(1L)).productName("Clean Code").unitPrice(39.90).build();
+        Product product = Product.builder().id(1L).category(category(1L)).productName("Clean Code").unitPrice(new BigDecimal("39.90")).build();
         Page<Product> page = new PageImpl<>(List.of(product), pageable, 1);
         when(productRepository.findByCategoryId(1L, pageable)).thenReturn(page);
 
         Page<ProductResponse> result = productService.findAll(pageable, 1L);
 
-        assertThat(result.getContent()).containsExactly(new ProductResponse(1L, "Clean Code", 39.90, 1L));
+        assertThat(result.getContent()).containsExactly(new ProductResponse(1L, "Clean Code", new BigDecimal("39.90"), 1L));
         verify(productRepository).findByCategoryId(1L, pageable);
         verify(productRepository, never()).findAll(pageable);
     }
@@ -118,23 +119,23 @@ class ProductServiceImplTest {
     @Test
     void _04_ShouldDelegateToFindAll_WhenNoCategoryIdIsProvided() {
         Pageable pageable = PageRequest.of(0, 10);
-        Product product = Product.builder().id(1L).category(category(1L)).productName("Clean Code").unitPrice(39.90).build();
+        Product product = Product.builder().id(1L).category(category(1L)).productName("Clean Code").unitPrice(new BigDecimal("39.90")).build();
         Page<Product> page = new PageImpl<>(List.of(product), pageable, 1);
         when(productRepository.findAll(pageable)).thenReturn(page);
 
         Page<ProductResponse> result = productService.findAll(pageable, null);
 
-        assertThat(result.getContent()).containsExactly(new ProductResponse(1L, "Clean Code", 39.90, 1L));
+        assertThat(result.getContent()).containsExactly(new ProductResponse(1L, "Clean Code", new BigDecimal("39.90"), 1L));
         verify(productRepository).findAll(pageable);
         verify(productRepository, never()).findByCategoryId(any(), any());
     }
 
     @Test
     void _05_ShouldReturnProductResponse_WhenProductIsFound() {
-        Product product = Product.builder().id(1L).category(category(1L)).productName("Clean Code").unitPrice(39.90).build();
+        Product product = Product.builder().id(1L).category(category(1L)).productName("Clean Code").unitPrice(new BigDecimal("39.90")).build();
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
 
-        assertThat(productService.findById(1L)).isEqualTo(new ProductResponse(1L, "Clean Code", 39.90, 1L));
+        assertThat(productService.findById(1L)).isEqualTo(new ProductResponse(1L, "Clean Code", new BigDecimal("39.90"), 1L));
     }
 
     @Test
