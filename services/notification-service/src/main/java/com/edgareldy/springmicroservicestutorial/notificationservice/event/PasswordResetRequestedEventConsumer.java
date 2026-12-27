@@ -27,7 +27,7 @@ public class PasswordResetRequestedEventConsumer {
 
     private final EmailNotificationService emailNotificationService;
 
-    @KafkaListener(topics = "auth-events", groupId = "notification-service-password-reset-requested")
+    @KafkaListener(topics = "auth-events", groupId = "notification-service-password-reset-requested", filter = "passwordResetRequestedOnly")
     public void onPasswordResetRequested(PasswordResetRequestedEvent event) {
         log.info("Received PasswordResetRequestedEvent for userId={}", event.userId());
         emailNotificationService.send(

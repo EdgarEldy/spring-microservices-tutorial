@@ -1,5 +1,7 @@
 package com.edgareldy.springmicroservicestutorial.customerservice.service.impl;
 
+import org.springframework.security.access.AccessDeniedException;
+import com.edgareldy.springmicroservicestutorial.customerservice.security.CurrentUser;
 import com.edgareldy.springmicroservicestutorial.commonlib.exception.BusinessRuleException;
 import com.edgareldy.springmicroservicestutorial.commonlib.exception.ResourceNotFoundException;
 import com.edgareldy.springmicroservicestutorial.customerservice.dto.CustomerRequest;
@@ -34,6 +36,7 @@ public class CustomerServiceImpl implements CustomerService {
 
     private final CustomerRepository customerRepository;
     private final CustomerMapper customerMapper;
+    private final CurrentUser currentUser;
 
     @Override
     @Transactional
@@ -42,6 +45,10 @@ public class CustomerServiceImpl implements CustomerService {
             throw new BusinessRuleException("Email already in use: " + request.email());
         }
         Customer customer = customerMapper.toEntity(request);
+        // Only an administrator may create a record on someone else's behalf.
+        if (!currentUser.isAdmin()) {
+            customer.setUserId(currentUser.id());
+        }
         Customer saved = customerRepository.save(customer);
         return customerMapper.toResponse(saved);
     }
@@ -62,7 +69,11 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     private Customer findEntityById(Long id) {
-        return customerRepository.findById(id)
+        Customer customer = customerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No customer found with id " + id));
+        if (!currentUser.isAdmin() && !customer.getUserId().equals(currentUser.id())) {
+            throw new AccessDeniedException("This customer record belongs to another user");
+        }
+        return customer;
     }
 }

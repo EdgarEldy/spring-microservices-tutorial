@@ -21,9 +21,9 @@ management:
   tracing:
     sampling:
       probability: 1.0
-  zipkin:
-    tracing:
-      endpoint: ${ZIPKIN_URI:http://localhost:9411/api/v2/spans}
+    export:
+      zipkin:
+        endpoint: ${ZIPKIN_URI:http://localhost:9411/api/v2/spans}
   # Feeds /actuator/circuitbreakers and /actuator/health's own circuitbreakers indicator
   # (see feature/resilience). management.endpoints.web.exposure.include (per profile, see
   # order-service-dev.yml/-prod.yml) is what actually publishes the endpoint over HTTP.

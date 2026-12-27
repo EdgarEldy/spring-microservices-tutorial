@@ -77,6 +77,8 @@ public class JwtService {
         return Jwts.builder()
                 .subject(user.getEmail())
                 .id(secureTokenGenerator.generate())
+                // Lets the other services check resource ownership without calling auth-service back.
+                .claim("uid", user.getId())
                 .claim("roles", roles)
                 .claim("permissions", permissions)
                 .issuedAt(Date.from(now))
