@@ -25,7 +25,7 @@ traces represents.
   `/actuator/conditions`: zero tracing-related autoconfiguration classes were even being
   evaluated. Fixed, then reverified live (see [LoggingAspect re-verified](#loggingaspect-re-verified)).
 - `management.tracing.sampling.probability: 1.0` (100% sampling, a teaching-project choice,
-  would be lowered in real production) and `management.zipkin.tracing.endpoint`
+  would be lowered in real production) and `management.tracing.export.zipkin.endpoint`
   (`${ZIPKIN_URI:http://localhost:9411/api/v2/spans}`, same env-var-overridable pattern as
   `EUREKA_URI`) added to every service's config.
 - `spring.kafka.template.observation-enabled` / `spring.kafka.listener.observation-enabled`
