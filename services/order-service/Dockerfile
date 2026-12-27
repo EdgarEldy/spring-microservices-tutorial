@@ -12,6 +12,9 @@ FROM maven:3.9.9-eclipse-temurin-17 AS build
 WORKDIR /workspace
 
 COPY pom.xml ./pom.xml
+# Lombok must see this file, otherwise @Lazy is not copied to the constructor
+# parameter and order-service fails to start on a circular dependency.
+COPY lombok.config ./lombok.config
 COPY common-lib/pom.xml common-lib/pom.xml
 COPY services/discovery-server/pom.xml services/discovery-server/pom.xml
 COPY services/config-server/pom.xml services/config-server/pom.xml
