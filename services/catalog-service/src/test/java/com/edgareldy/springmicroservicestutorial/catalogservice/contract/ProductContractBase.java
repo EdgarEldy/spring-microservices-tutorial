@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.catalogservice.contract;
 
+import java.math.BigDecimal;
 import static org.mockito.Mockito.when;
 
 import com.edgareldy.springmicroservicestutorial.catalogservice.controller.ProductController;
@@ -53,7 +54,7 @@ public abstract class ProductContractBase {
         // exactly: the generated test replays the contract's request and asserts the
         // response against the contract's response, so a mismatch here would fail that
         // generated test, not this class.
-        when(productService.findById(1L)).thenReturn(new ProductResponse(1L, "Clean Code", 39.90, 1L));
+        when(productService.findById(1L)).thenReturn(new ProductResponse(1L, "Clean Code", new BigDecimal("39.90"), 1L));
 
         RestAssuredMockMvc.mockMvc(mockMvc);
     }
