@@ -296,7 +296,7 @@ products (id, category_id, product_name, unit_price)
 | id | BIGINT | PK, auto-increment |
 | category_id | BIGINT | FK → categories.id, NOT NULL (same database, real FK) |
 | product_name | VARCHAR(255) | NOT NULL |
-| unit_price | FLOAT | NOT NULL, > 0 |
+| unit_price | NUMERIC(12,2) | NOT NULL, > 0 |
 
 **customers** (`customer_db`)
 | Column | Type | Constraints |
