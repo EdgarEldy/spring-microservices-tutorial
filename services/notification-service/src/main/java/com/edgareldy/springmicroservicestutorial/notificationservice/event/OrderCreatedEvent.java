@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.notificationservice.event;
 
+import java.math.BigDecimal;
 /**
  * Consumed by {@code OrderCreatedEventConsumer} off the {@code order-events} topic: published
  * by {@code order-service}'s {@code OrderEventProducer} strictly after that service's order-
@@ -25,6 +26,7 @@ public record OrderCreatedEvent(
         Long customerId,
         Long productId,
         int quantity,
-        double total
+        BigDecimal total,
+        String customerEmail
 ) {
 }
