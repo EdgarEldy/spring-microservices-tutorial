@@ -62,6 +62,7 @@ services:
       context: .
       dockerfile: services/discovery-server/Dockerfile
     container_name: discovery-server
+    restart: unless-stopped
     environment:
       # No config-server import for this service (see application.yml's own
       # comment): ZIPKIN_URI is set directly here rather than via config-repo.
@@ -83,6 +84,15 @@ services:
       context: .
       dockerfile: services/config-server/Dockerfile
     container_name: config-server
+    restart: unless-stopped
+    # Business services import their configuration at startup: they must not
+    # start before this server actually answers, not merely before its container exists.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8888/actuator/health/readiness"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
     environment:
       # Same rationale as discovery-server's ZIPKIN_URI above.
       ZIPKIN_URI: http://zipkin:9411/api/v2/spans
@@ -102,6 +112,7 @@ services:
       context: .
       dockerfile: services/auth-service/Dockerfile
     container_name: auth-service
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
       # CONFIG_SERVER_URL is an env-var override built into auth-service's local
@@ -144,7 +155,7 @@ services:
       discovery-server:
         condition: service_started
       config-server:
-        condition: service_started
+        condition: service_healthy
       kafka:
         condition: service_started
       zipkin:
@@ -170,6 +181,7 @@ services:
       context: .
       dockerfile: services/catalog-service/Dockerfile
     container_name: catalog-service
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
       # Same rationale as auth-service above: overriding it here to the Docker
@@ -203,7 +215,7 @@ services:
       discovery-server:
         condition: service_started
       config-server:
-        condition: service_started
+        condition: service_healthy
       zipkin:
         condition: service_started
     networks:
@@ -214,6 +226,7 @@ services:
       context: .
       dockerfile: services/customer-service/Dockerfile
     container_name: customer-service
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
       CONFIG_SERVER_URL: http://config-server:8888
@@ -233,7 +246,7 @@ services:
       discovery-server:
         condition: service_started
       config-server:
-        condition: service_started
+        condition: service_healthy
       zipkin:
         condition: service_started
     networks:
@@ -244,6 +257,7 @@ services:
       context: .
       dockerfile: services/order-service/Dockerfile
     container_name: order-service
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
       CONFIG_SERVER_URL: http://config-server:8888
@@ -265,7 +279,7 @@ services:
       discovery-server:
         condition: service_started
       config-server:
-        condition: service_started
+        condition: service_healthy
       kafka:
         condition: service_started
       zipkin:
@@ -306,6 +320,7 @@ services:
       context: .
       dockerfile: services/notification-service/Dockerfile
     container_name: notification-service
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
       CONFIG_SERVER_URL: http://config-server:8888
@@ -319,7 +334,7 @@ services:
       discovery-server:
         condition: service_started
       config-server:
-        condition: service_started
+        condition: service_healthy
       kafka:
         # Unlike auth-service/order-service (where a broker outage only degrades
         # publishing), this service's entire purpose is consuming Kafka topics:
@@ -349,6 +364,7 @@ services:
       context: .
       dockerfile: services/api-gateway/Dockerfile
     container_name: api-gateway
+    restart: unless-stopped
     # The only business/infrastructure service with a published port in this
     # file (see the header comment's "Note on published ports"): every request
     # into the system from outside this compose network goes through here.
@@ -372,7 +388,7 @@ services:
       discovery-server:
         condition: service_started
       config-server:
-        condition: service_started
+        condition: service_healthy
       redis:
         condition: service_started
       zipkin:
