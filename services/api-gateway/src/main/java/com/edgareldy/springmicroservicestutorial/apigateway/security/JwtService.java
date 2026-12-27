@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.apigateway.security;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
@@ -36,6 +37,11 @@ public class JwtService {
      * expired token; returns normally (the parsed claims are discarded) when the token is
      * valid.
      */
+    /** Verifies the signature and expiry, then returns the claims. */
+    public Claims claims(String token) {
+        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+    }
+
     public void validate(String token) {
         Jwts.parser().verifyWith(key).build().parseSignedClaims(token);
     }

@@ -39,7 +39,7 @@ public class OrderCreatedEventConsumer {
     @Value("${notification.simulated-failure-product-id:-1}")
     private Long simulatedFailureProductId;
 
-    @KafkaListener(topics = "order-events", groupId = "notification-service-order-created")
+    @KafkaListener(topics = "order-events", groupId = "notification-service-order-created", filter = "orderCreatedOnly")
     public void onOrderCreated(OrderCreatedEvent event) {
         log.info("Received OrderCreatedEvent for orderId={}", event.orderId());
 
@@ -54,7 +54,7 @@ public class OrderCreatedEventConsumer {
         // synchronous coupling this asynchronous flow exists to avoid). Harmless here since
         // "sending" only ever means logging, never a real delivery.
         emailNotificationService.send(
-                "customer-" + event.customerId() + "@example.com",
+                event.customerEmail(),
                 "Order confirmation",
                 "Your order #" + event.orderId() + " (total: " + event.total() + ") has been confirmed.");
         orderConfirmedEventProducer.publish(new OrderConfirmedEvent(event.orderId()));

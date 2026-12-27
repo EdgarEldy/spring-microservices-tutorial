@@ -29,7 +29,7 @@ public class UserRegisteredEventConsumer {
 
     private final EmailNotificationService emailNotificationService;
 
-    @KafkaListener(topics = "auth-events", groupId = "notification-service-user-registered")
+    @KafkaListener(topics = "auth-events", groupId = "notification-service-user-registered", filter = "userRegisteredOnly")
     public void onUserRegistered(UserRegisteredEvent event) {
         log.info("Received UserRegisteredEvent for userId={}", event.userId());
         emailNotificationService.send(

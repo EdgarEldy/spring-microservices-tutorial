@@ -29,5 +29,8 @@ public interface OrderMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "total", ignore = true)
     @Mapping(target = "status", ignore = true)
+    @Mapping(target = "userId", ignore = true)
+    @Mapping(target = "unitPrice", ignore = true)
+    @Mapping(target = "productName", ignore = true)
     Order toEntity(OrderRequest request);
 }

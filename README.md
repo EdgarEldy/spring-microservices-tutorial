@@ -296,7 +296,7 @@ products (id, category_id, product_name, unit_price)
 | id | BIGINT | PK, auto-increment |
 | category_id | BIGINT | FK → categories.id, NOT NULL (same database, real FK) |
 | product_name | VARCHAR(255) | NOT NULL |
-| unit_price | FLOAT | NOT NULL, > 0 |
+| unit_price | NUMERIC(12,2) | NOT NULL, > 0 |
 
 **customers** (`customer_db`)
 | Column | Type | Constraints |
@@ -316,7 +316,10 @@ products (id, category_id, product_name, unit_price)
 | customer_id | BIGINT | Plain value referencing customer-service's customers.id, no FK, validated via `CustomerClient` (Feign) before insert |
 | product_id | BIGINT | Plain value referencing catalog-service's products.id, no FK, validated via `ProductClient` (Feign) before insert |
 | quantity | INT | NOT NULL, > 0 |
-| total | DOUBLE | NOT NULL, computed = quantity × product unit_price resolved via `ProductClient` at creation time |
+| total | NUMERIC(12,2) | NOT NULL, computed = quantity × product unit_price resolved via `ProductClient` at creation time |
+| user_id | BIGINT | The user who placed the order, taken from the JWT, no FK |
+| unit_price | NUMERIC(12,2) | Product price at purchase time |
+| product_name | VARCHAR(255) | Product name at purchase time |
 | status | VARCHAR(50) | NOT NULL, defaults to `PENDING` (`PENDING`, `CONFIRMED`, `CONFIRMATION_FAILED`) |
 
 **idempotency_keys** (`order_db`)
@@ -397,6 +400,8 @@ An order is never stuck in `PENDING` forever by design: exactly one of the two o
 | `order-events` | `order-service` | `notification-service` | `OrderCreatedEvent` | Triggers it |
 | `notification-events` | `notification-service` | `order-service` | `OrderConfirmedEvent`, `NotificationFailedEvent` | Both outcomes |
 | `auth-events` | `auth-service` | `notification-service` | `UserRegisteredEvent`, `PasswordResetRequestedEvent` | No, fire-and-forget (see [feature/notification-service](#featurenotification-service)) |
+
+A topic carries several event types, so each listener filters the one it handles. A record that still fails after three retries is published to a dead-letter topic.
 
 **A documented simplification**: publishing right after the local transaction commits (see the *publish-after-commit* rule) narrows, but does not eliminate, the window where a crash between commit and publish would silently drop an event, since the commit and the publish are still two separate operations, not one atomic unit. The stricter fix is the **Transactional Outbox** pattern (write the event to an outbox table in the same transaction, relay it separately via CDC or a polling publisher). Left out here deliberately, for the same reason given in [Scope](#scope-what-this-tutorial-covers-and-what-it-deliberately-leaves-out): a correct outbox implementation (Debezium/CDC or a polling relay with deduplication) is a large enough topic to deserve its own tutorial rather than being bolted onto this one.
 
@@ -530,7 +535,7 @@ spring-microservices-tutorial/
             │   └── JwtService.java                      (verifies signature/expiration of JWTs issued by auth-service)
             ├── filter/
             │   └── JwtValidationGatewayFilter.java       (GlobalFilter, rejects a missing/invalid token on every
-            │                                              route except /api/v1/auth/register|login|activate-account;
+            │                                              route except the public auth routes and catalog reads;
             │                                              no separate SecurityConfig - this GlobalFilter is the
             │                                              gateway's entire JWT enforcement, no Spring Security
             │                                              dependency needed for a routing layer that never builds
@@ -636,6 +641,8 @@ Same domain as `spring-security-tutorial`, packaged as one microservice among se
 | POST | `/api/v1/auth/forgot-password` | Generates a password-reset token, publishes `PasswordResetRequestedEvent` |
 | POST | `/api/v1/auth/reset-password` | Consumes the reset token, updates the password |
 
+Administrators grant and revoke roles with `POST` and `DELETE /api/v1/users/{userId}/roles/{roleId}`. The `ADMIN` and `USER` roles are created at startup, together with a first administrator when `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` are both set. The JWT carries the user's id in a `uid` claim, which the other services use to check ownership.
+
 ### Tasks
 
 - [x] Reuse the entity/repository/service/controller shape of `spring-security-tutorial`
@@ -677,6 +684,8 @@ Same domain as `spring-security-tutorial`, packaged as one microservice among se
 | POST | `/api/v1/customers` | Create a customer profile, given an existing `userId` from `auth-service` |
 | PUT | `/api/v1/customers/{id}` | Update |
 
+A customer record can be read and changed only by the user it belongs to, or by an `ADMIN`. When a non-administrator creates a record, its `user_id` is the caller's own.
+
 ### Tasks
 
 - [x] `Customer` entity with a plain `userId` column (no FK to `auth-service`)
@@ -697,6 +706,8 @@ The only service that calls others synchronously, and the origin of the tutorial
 | GET | `/api/v1/orders/{id}` | Detail, enriched with product/customer data resolved via Feign |
 | POST | `/api/v1/orders` | Create - requires an `Idempotency-Key` header; validates `customerId`/`productId` synchronously; publishes `OrderCreatedEvent` asynchronously after commit |
 | GET | `/api/v1/orders` | Paginated list |
+
+An order is visible only to the user who placed it, or to an `ADMIN`. An `Idempotency-Key` is scoped to its user, and reusing it for a different order is rejected.
 
 ### Tasks
 
@@ -739,7 +750,7 @@ Single entry point. Depends on every business service already being registered.
 ### Tasks
 
 - [x] `spring-cloud-starter-gateway`, route definitions for each service, resolved via Eureka (`lb://` scheme, see [Load balancing](#load-balancing))
-- [x] `JwtValidationGatewayFilter`: validates the JWT's signature/expiration on every route except `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/activate-account`
+- [x] `JwtValidationGatewayFilter`: validates the JWT's signature/expiration on every route except `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/activate-account`, `/api/v1/auth/forgot-password`, `/api/v1/auth/reset-password` and anonymous `GET /api/v1/catalog/**`. A token revoked by a logout or a password reset is rejected: `auth-service` records it in Redis
 - [x] `RateLimiterConfig`: Redis-backed `RequestRateLimiter` filter applied to `/api/v1/auth/login`, protecting `auth-service` against brute-force attempts (a fixed number of requests per second per client IP, configurable)
 - [x] Registers with `discovery-server`, pulls config from `config-server`
 - [x] Added to `docker-compose.yml`, along with a `redis` service; the only service with a port published to the host
