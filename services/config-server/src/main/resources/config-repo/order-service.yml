@@ -61,6 +61,7 @@ resilience4j:
         # list only controls what counts toward opening the circuit.
         ignore-exceptions:
           - feign.FeignException$NotFound
+          - feign.FeignException$Forbidden
 
 # Micrometer Tracing does NOT instrument Kafka producers/listeners purely by having
 # micrometer-tracing-bridge-brave on the classpath: spring.kafka.template/listener.
