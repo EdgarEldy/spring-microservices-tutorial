@@ -628,6 +628,8 @@ Same domain as `spring-security-tutorial`, packaged as one microservice among se
 | POST | `/api/v1/auth/forgot-password` | Generates a password-reset token, publishes `PasswordResetRequestedEvent` |
 | POST | `/api/v1/auth/reset-password` | Consumes the reset token, updates the password |
 
+Administrators grant and revoke roles with `POST` and `DELETE /api/v1/users/{userId}/roles/{roleId}`. The `ADMIN` and `USER` roles are created at startup, together with a first administrator when `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` are both set. The JWT carries the user's id in a `uid` claim, which the other services use to check ownership.
+
 ### Tasks
 
 - [x] Reuse the entity/repository/service/controller shape of `spring-security-tutorial`
