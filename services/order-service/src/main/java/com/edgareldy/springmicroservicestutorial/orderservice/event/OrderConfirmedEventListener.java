@@ -40,7 +40,7 @@ public class OrderConfirmedEventListener {
 
     private final OrderService orderService;
 
-    @KafkaListener(topics = "notification-events", groupId = "order-service-order-confirmed")
+    @KafkaListener(topics = "notification-events", groupId = "order-service-order-confirmed", filter = "orderConfirmedOnly")
     public void onOrderConfirmed(OrderConfirmedEvent event) {
         log.info("Received OrderConfirmedEvent for orderId={}", event.orderId());
         orderService.markConfirmed(event.orderId());

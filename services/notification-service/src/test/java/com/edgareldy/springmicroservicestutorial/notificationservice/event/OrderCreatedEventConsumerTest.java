@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.notificationservice.event;
 
+import java.math.BigDecimal;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -53,7 +54,7 @@ class OrderCreatedEventConsumerTest {
 
     @Test
     void _01_ShouldSendEmailAndPublishOrderConfirmedEvent_WhenProductIsNominal() {
-        OrderCreatedEvent event = new OrderCreatedEvent(1L, 1L, 1L, 2, 79.80);
+        OrderCreatedEvent event = new OrderCreatedEvent(1L, 1L, 1L, 2, new BigDecimal("79.80"), "ada@example.com");
 
         consumer.onOrderCreated(event);
 
@@ -64,7 +65,7 @@ class OrderCreatedEventConsumerTest {
 
     @Test
     void _02_ShouldSkipEmailAndPublishNotificationFailedEvent_WhenProductIdSimulatesFailure() {
-        OrderCreatedEvent event = new OrderCreatedEvent(2L, 1L, 999L, 1, 39.90);
+        OrderCreatedEvent event = new OrderCreatedEvent(2L, 1L, 999L, 1, new BigDecimal("39.90"), "ada@example.com");
 
         consumer.onOrderCreated(event);
 

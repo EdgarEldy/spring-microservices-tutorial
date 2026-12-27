@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.apigateway.filter;
 
+import org.springframework.http.HttpMethod;
 import com.edgareldy.springmicroservicestutorial.apigateway.security.JwtService;
 import com.edgareldy.springmicroservicestutorial.commonlib.dto.ApiResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -50,7 +51,9 @@ public class JwtValidationGatewayFilter implements GlobalFilter, Ordered {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private static final Set<String> PUBLIC_PATHS =
-            Set.of("/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/activate-account");
+            Set.of("/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/activate-account",
+            // A user who forgot their password has no token.
+            "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password");
 
     private final JwtService jwtService;
     private final ObjectMapper objectMapper;
@@ -63,7 +66,11 @@ public class JwtValidationGatewayFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         ServerHttpRequest request = exchange.getRequest();
-        if (PUBLIC_PATHS.contains(request.getURI().getPath())) {
+        String path = request.getURI().getPath();
+        // Same rule as catalog-service: browsing is anonymous, writing is not.
+        boolean catalogRead = HttpMethod.GET.equals(request.getMethod()) && path.startsWith("/api/v1/catalog/")
+                && request.getHeaders().getFirst("Authorization") == null;
+        if (catalogRead || PUBLIC_PATHS.contains(path)) {
             return chain.filter(exchange);
         }
 

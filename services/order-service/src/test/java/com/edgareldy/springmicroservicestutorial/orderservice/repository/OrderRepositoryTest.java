@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.orderservice.repository;
 
+import java.math.BigDecimal;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.edgareldy.springmicroservicestutorial.orderservice.config.TestcontainersConfig;
@@ -41,7 +42,7 @@ class OrderRepositoryTest {
                 .customerId(customerId)
                 .productId(productId)
                 .quantity(2)
-                .total(79.80)
+                .total(new BigDecimal("79.80"))
                 .build();
     }
 
@@ -51,7 +52,7 @@ class OrderRepositoryTest {
 
         assertThat(saved.getId()).isNotNull();
         assertThat(saved.getStatus()).isEqualTo(OrderStatus.PENDING);
-        assertThat(saved.getTotal()).isEqualTo(79.80);
+        assertThat(saved.getTotal()).isEqualTo(new BigDecimal("79.80"));
     }
 
     @Test

@@ -84,6 +84,6 @@ class ProductClientContractTest {
         assertThat(response.success()).isTrue();
         assertThat(response.data().id()).isEqualTo(1L);
         assertThat(response.data().productName()).isEqualTo("Clean Code");
-        assertThat(response.data().unitPrice()).isEqualTo(39.90);
+        assertThat(response.data().unitPrice()).isEqualByComparingTo("39.90");
     }
 }

@@ -1,5 +1,7 @@
 package com.edgareldy.springmicroservicestutorial.customerservice.service.impl;
 
+import org.springframework.security.access.AccessDeniedException;
+import com.edgareldy.springmicroservicestutorial.customerservice.security.CurrentUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import static org.mockito.Mockito.lenient;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
@@ -43,11 +46,15 @@ class CustomerServiceImplTest {
     @Mock
     private CustomerRepository customerRepository;
 
+    @Mock
+    private CurrentUser currentUser;
+
     private CustomerServiceImpl customerService;
 
     @BeforeEach
     void setUp() {
-        customerService = new CustomerServiceImpl(customerRepository, new CustomerMapperImpl());
+        customerService = new CustomerServiceImpl(customerRepository, new CustomerMapperImpl(), currentUser);
+        lenient().when(currentUser.id()).thenReturn(1L);
     }
 
     private static CustomerRequest newRequest() {
@@ -140,5 +147,21 @@ class CustomerServiceImplTest {
                 .isThrownBy(() -> customerService.update(99L, request));
 
         verify(customerRepository, never()).save(any());
+    }
+
+    @Test
+    void _07_ShouldDenyAccess_WhenTheRecordBelongsToAnotherUser() {
+        when(customerRepository.findById(5L)).thenReturn(Optional.of(Customer.builder().id(5L).userId(2L).build()));
+
+        assertThatExceptionOfType(AccessDeniedException.class)
+                .isThrownBy(() -> customerService.findById(5L));
+    }
+
+    @Test
+    void _08_ShouldUseTheCallerId_WhenANonAdminCreatesARecordForSomeoneElse() {
+        when(currentUser.id()).thenReturn(7L);
+        when(customerRepository.save(any(Customer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThat(customerService.create(newRequest()).userId()).isEqualTo(7L);
     }
 }

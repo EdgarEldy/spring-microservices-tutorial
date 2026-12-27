@@ -39,7 +39,7 @@
              OpenFeign, and spring-kafka automatically) and surfaces them in the MDC, which is
              where common-lib's LoggingAspect already reads its context from, no code change
              needed there; zipkin-reporter-brave reports finished spans to Zipkin
-             (management.zipkin.tracing.endpoint, see config-repo). Both versions come from
+             (management.tracing.export.zipkin.endpoint, see config-repo). Both versions come from
              spring-boot-dependencies' own micrometer-tracing-bom/zipkin-reporter-bom imports, no
              explicit <version> needed here. -->
         <dependency>
@@ -50,6 +50,10 @@
         <dependency>
             <groupId>io.zipkin.reporter2</groupId>
             <artifactId>zipkin-reporter-brave</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-zipkin</artifactId>
         </dependency>
 
         <!-- Same class of Spring Boot 4.x module-splitting gotcha as spring-boot-kafka
@@ -159,6 +163,10 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-kafka</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
         <dependency>

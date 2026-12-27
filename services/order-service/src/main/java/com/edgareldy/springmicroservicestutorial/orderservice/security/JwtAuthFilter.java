@@ -80,6 +80,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(email, null, authorities);
+            authentication.setDetails(jwtService.extractUserId(token));
             SecurityContextHolder.getContext().setAuthentication(authentication);
         } catch (JwtException ex) {
             // Swallowed on purpose (see class Javadoc): logged at DEBUG so the

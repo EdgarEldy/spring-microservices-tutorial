@@ -29,7 +29,7 @@ COPY services/api-gateway/pom.xml services/api-gateway/pom.xml
 COPY common-lib/src common-lib/src
 COPY services/discovery-server/src services/discovery-server/src
 
-RUN mvn -B -pl services/discovery-server -am package -DskipTests
+RUN --mount=type=cache,target=/root/.m2 mvn -B -pl services/discovery-server -am package -DskipTests
 
 # Minimal JRE runtime, no Maven/JDK left in the final image.
 FROM eclipse-temurin:17-jre-jammy AS runtime
@@ -37,5 +37,9 @@ WORKDIR /app
 COPY --from=build /workspace/services/discovery-server/target/discovery-server-*.jar app.jar
 
 EXPOSE 8761
+
+# The application never needs root inside its container.
+RUN useradd --system --no-create-home app
+USER app
 
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

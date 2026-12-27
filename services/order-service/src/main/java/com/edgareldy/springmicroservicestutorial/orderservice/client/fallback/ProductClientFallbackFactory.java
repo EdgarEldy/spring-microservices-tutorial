@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.orderservice.client.fallback;
 
+import org.springframework.security.access.AccessDeniedException;
 import com.edgareldy.springmicroservicestutorial.commonlib.exception.BusinessRuleException;
 import com.edgareldy.springmicroservicestutorial.commonlib.exception.ResourceNotFoundException;
 import com.edgareldy.springmicroservicestutorial.orderservice.client.ProductClient;
@@ -39,7 +40,11 @@ public class ProductClientFallbackFactory implements FallbackFactory<ProductClie
     @Override
     public ProductClient create(Throwable cause) {
         return productId -> {
-            if (cause instanceof FeignException.NotFound) {
+            Throwable failure = FeignFailures.unwrap(cause);
+            if (failure instanceof FeignException.Forbidden) {
+                throw new AccessDeniedException("This product belongs to another user");
+            }
+            if (failure instanceof FeignException.NotFound) {
                 throw new ResourceNotFoundException("No product found with id " + productId);
             }
             throw new BusinessRuleException("Product service unavailable");
