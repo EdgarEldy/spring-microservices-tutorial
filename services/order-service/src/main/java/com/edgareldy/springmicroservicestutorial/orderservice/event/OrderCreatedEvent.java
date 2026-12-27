@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.orderservice.event;
 
+import java.math.BigDecimal;
 /**
  * Published on the {@code order-events} Kafka topic by {@code OrderServiceImpl.create},
  * strictly after the local transaction that persisted the {@code Order}/{@code
@@ -22,6 +23,7 @@ public record OrderCreatedEvent(
         Long customerId,
         Long productId,
         int quantity,
-        double total
+        BigDecimal total,
+        String customerEmail
 ) {
 }
