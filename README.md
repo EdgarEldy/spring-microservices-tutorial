@@ -671,6 +671,8 @@ Administrators grant and revoke roles with `POST` and `DELETE /api/v1/users/{use
 | POST | `/api/v1/customers` | Create a customer profile, given an existing `userId` from `auth-service` |
 | PUT | `/api/v1/customers/{id}` | Update |
 
+A customer record can be read and changed only by the user it belongs to, or by an `ADMIN`. When a non-administrator creates a record, its `user_id` is the caller's own.
+
 ### Tasks
 
 - [x] `Customer` entity with a plain `userId` column (no FK to `auth-service`)
