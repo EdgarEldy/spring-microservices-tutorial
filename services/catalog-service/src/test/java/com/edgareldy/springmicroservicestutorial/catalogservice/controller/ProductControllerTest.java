@@ -1,5 +1,6 @@
 package com.edgareldy.springmicroservicestutorial.catalogservice.controller;
 
+import java.math.BigDecimal;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -69,14 +70,14 @@ class ProductControllerTest {
     @MockitoBean
     private JwtService jwtService;
 
-    private static ProductResponse response(long id, String name, double price, long categoryId) {
+    private static ProductResponse response(long id, String name, BigDecimal price, long categoryId) {
         return new ProductResponse(id, name, price, categoryId);
     }
 
     @Test
     void _01_ShouldReturnEveryProductWithoutAuthentication_WhenNoCategoryFilterIsGiven() throws Exception {
         when(productService.findAll(any(), isNull()))
-                .thenReturn(new PageImpl<>(List.of(response(1L, "Clean Code", 39.90, 1L)), PageRequest.of(0, 10), 1));
+                .thenReturn(new PageImpl<>(List.of(response(1L, "Clean Code", new BigDecimal("39.90"), 1L)), PageRequest.of(0, 10), 1));
 
         mockMvc.perform(get("/api/v1/catalog/products"))
                 .andExpect(status().isOk())
@@ -89,7 +90,7 @@ class ProductControllerTest {
     @Test
     void _02_ShouldPassCategoryIdThrough_WhenCategoryFilterIsGiven() throws Exception {
         when(productService.findAll(any(), eq(1L)))
-                .thenReturn(new PageImpl<>(List.of(response(1L, "Clean Code", 39.90, 1L)), PageRequest.of(0, 10), 1));
+                .thenReturn(new PageImpl<>(List.of(response(1L, "Clean Code", new BigDecimal("39.90"), 1L)), PageRequest.of(0, 10), 1));
 
         mockMvc.perform(get("/api/v1/catalog/products").param("categoryId", "1"))
                 .andExpect(status().isOk())
@@ -100,7 +101,7 @@ class ProductControllerTest {
 
     @Test
     void _03_ShouldReturn200_WhenProductIsFound() throws Exception {
-        when(productService.findById(1L)).thenReturn(response(1L, "Clean Code", 39.90, 1L));
+        when(productService.findById(1L)).thenReturn(response(1L, "Clean Code", new BigDecimal("39.90"), 1L));
 
         mockMvc.perform(get("/api/v1/catalog/products/1"))
                 .andExpect(status().isOk())
@@ -123,8 +124,8 @@ class ProductControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void _05_ShouldReturn201_WhenAdminCreatesProduct() throws Exception {
-        ProductRequest request = new ProductRequest("Effective Java", 45.00, 1L);
-        when(productService.create(any())).thenReturn(response(2L, "Effective Java", 45.00, 1L));
+        ProductRequest request = new ProductRequest("Effective Java", new BigDecimal("45.00"), 1L);
+        when(productService.create(any())).thenReturn(response(2L, "Effective Java", new BigDecimal("45.00"), 1L));
 
         mockMvc.perform(post("/api/v1/catalog/products")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -142,7 +143,7 @@ class ProductControllerTest {
     @Test
     @WithMockUser(roles = "USER")
     void _06_ShouldReturn403_WhenNonAdminCreatesProduct() throws Exception {
-        ProductRequest request = new ProductRequest("Effective Java", 45.00, 1L);
+        ProductRequest request = new ProductRequest("Effective Java", new BigDecimal("45.00"), 1L);
 
         mockMvc.perform(post("/api/v1/catalog/products")
                         .contentType(MediaType.APPLICATION_JSON)

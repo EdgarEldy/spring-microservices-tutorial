@@ -46,6 +46,10 @@ public class JwtService {
         return parseClaims(token).getSubject();
     }
 
+    public Long extractUserId(String token) {
+        return parseClaims(token).get("uid") instanceof Number userId ? userId.longValue() : null;
+    }
+
     @SuppressWarnings("unchecked")
     public List<String> extractRoles(String token) {
         List<String> roles = (List<String>) parseClaims(token).get("roles", List.class);
