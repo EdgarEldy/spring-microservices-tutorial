@@ -435,6 +435,7 @@ spring-microservices-tutorial/
 ├── .github/
 │   ├── PULL_REQUEST_TEMPLATE.md              (branch, task checklist copied from the README, commit summary, test checklist, code review checklist)
 │   └── workflows/
+│       ├── ci-smoke.yml
 │       ├── ci-common-lib.yml
 │       ├── ci-auth-service.yml
 │       ├── ci-catalog-service.yml
@@ -582,6 +583,7 @@ Every service ships its tests before its Pull Request is opened, at the layers t
 | Client | `WireMock` | Feign clients against stubbed downstream services, including failures and fallbacks |
 | Messaging | Embedded Kafka / Testcontainers Kafka | Event publication after commit, consumption and choreography |
 | Gateway | JUnit 5 + Spring Test | Routing, JWT validation and rate limiting |
+| End to end | `.github/scripts/smoke_test.py` on the Docker Compose stack | The images start, and the main flows and access rules work through the gateway |
 
 ### Test naming convention
 
